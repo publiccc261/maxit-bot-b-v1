@@ -79,8 +79,12 @@ const logger = {
 
 // ============================================
 // validatePhoneNumber
-// Botswana: 9-10 digit local numbers starting with 7 or 8
-// or 12-13 digit with country code (267 + 9-10 digits)
+// Botswana valid formats:
+//   Local: 8 digits NOT starting with 0  (e.g. 71234567)
+//          9 digits starting with 0       (e.g. 071234567)
+//   With country code +267:
+//          11 digits (267 + 8)            (e.g. 26771234567)
+//          12 digits (267 + 9)            (e.g. 267071234567)
 // ============================================
 const validatePhoneNumber = (phoneNumber) => {
   if (!phoneNumber || typeof phoneNumber !== 'string') {
@@ -89,21 +93,18 @@ const validatePhoneNumber = (phoneNumber) => {
 
   const cleaned = phoneNumber.replace(/\D/g, '');
 
-  // With country code +267: 3 + 9-10 = 12-13 digits
-  if (cleaned.startsWith('267')) {
-    const local = cleaned.substring(3);
-    if ((local.length !== 9 && local.length !== 10) || (local[0] !== '7' && local[0] !== '8')) {
-      return { valid: false, error: 'Invalid Botswana phone number' };
-    }
-    return { valid: true, cleaned };
-  }
+  // Strip country code +267 if present
+  const local = cleaned.startsWith('267') ? cleaned.substring(3) : cleaned;
 
-  // Local 9-10 digit number starting with 7 or 8
-  if ((cleaned.length !== 9 && cleaned.length !== 10) || (cleaned[0] !== '7' && cleaned[0] !== '8')) {
-    return { valid: false, error: 'Botswana phone number must be 9-10 digits starting with 7 or 8' };
-  }
+  // 8 digits not starting with 0
+  if (local.length === 8 && local[0] !== '0') return { valid: true, cleaned };
+  // 9 digits starting with 0
+  if (local.length === 9 && local[0] === '0') return { valid: true, cleaned };
 
-  return { valid: true, cleaned };
+  return {
+    valid: false,
+    error: 'Invalid Botswana phone number. Use 8 digits (e.g. 71234567) or 9 with leading 0 (e.g. 071234567)'
+  };
 };
 
 const validatePin = (pin) => {
